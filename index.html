@@ -1,1 +1,143 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<title>ANÁLISE - Futebol</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d18;color:white;font-family:Arial,sans-serif;padding:20px}
+header{text-align:center;padding:22px 0}
+.logo{font-size:32px;font-weight:900;color:#16d98a}
+.sub{color:#94a3b8;font-size:13px}
+.card{background:#121c2d;border:1px solid #29374d;border-radius:15px;padding:18px;margin:15px 0}
+h2{font-size:17px;color:#16d98a}
+label{display:block;color:#bdc8d8;font-size:13px;margin:12px 0 6px}
+input{width:100%;padding:14px;background:#080f1d;color:white;border:1px solid #34445d;border-radius:9px;font-size:16px}
+button{width:100%;padding:16px;background:#12cf83;border:0;border-radius:10px;color:#06140e;font-weight:bold;font-size:16px;margin-top:18px}
+.result{display:none}
+.metric{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #29374d}
+.metric strong{color:#16d98a}
+.note{font-size:12px;color:#94a3b8;line-height:1.6}
+footer{text-align:center;color:#64748b;font-size:12px;margin:25px 0}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">⚽ ANÁLISE</div>
+<div class="sub">INTELIGÊNCIA E ESTATÍSTICAS DO FUTEBOL</div>
+</header>
+
+<div class="card">
+<h2>📊 ANÁLISE DE PARTIDA</h2>
+
+<label>Time da casa</label>
+<input id="casa" placeholder="Ex: Flamengo">
+
+<label>Time visitante</label>
+<input id="fora" placeholder="Ex: Palmeiras">
+
+<h2>ESTATÍSTICAS DE GOLS</h2>
+
+<label>Média de gols marcados pelo time da casa</label>
+<input id="mc" type="number" step="0.1" value="1.5">
+
+<label>Média de gols sofridos pelo time da casa</label>
+<input id="sc" type="number" step="0.1" value="1.0">
+
+<label>Média de gols marcados pelo visitante</label>
+<input id="mf" type="number" step="0.1" value="1.2">
+
+<label>Média de gols sofridos pelo visitante</label>
+<input id="sf" type="number" step="0.1" value="1.3">
+
+<button onclick="analisar()">ANALISAR JOGO</button>
+</div>
+
+<div class="card result" id="resultado">
+<h2>📈 RESULTADO DA ANÁLISE</h2>
+<div id="confronto"></div>
+<div class="metric"><span>Vitória casa</span><strong id="vc"></strong></div>
+<div class="metric"><span>Empate</span><strong id="emp"></strong></div>
+<div class="metric"><span>Vitória visitante</span><strong id="vf"></strong></div>
+<div class="metric"><span>Mais de 1,5 gols</span><strong id="g15"></strong></div>
+<div class="metric"><span>Mais de 2,5 gols</span><strong id="g25"></strong></div>
+<div class="metric"><span>Ambas marcam</span><strong id="ambas"></strong></div>
+<div class="metric"><span>Gols esperados</span><strong id="total"></strong></div>
+<p class="note" id="conclusao"></p>
+</div>
+
+<div class="card">
+<h2>🛡️ SOBRE O SISTEMA</h2>
+<p class="note">
+O ANÁLISE utiliza médias estatísticas informadas pelo usuário para calcular probabilidades estimadas. Os resultados não são garantidos e não representam dados ao vivo.
+</p>
+</div>
+
+<footer>ANÁLISE FUTEBOL © 2026</footer>
+
+<script>
+function poisson(k,l){
+ let p=Math.exp(-l),s=p;
+ for(let i=1;i<=k;i++){
+  p*=l/i;
+  s+=p;
+ }
+ return s;
+}
+
+function analisar(){
+ const casa=document.getElementById('casa').value.trim();
+ const fora=document.getElementById('fora').value.trim();
+ const ids=['mc','sc','mf','sf'];
+ const v=ids.map(id=>Number(document.getElementById(id).value));
+
+ if(!casa||!fora||v.some(x=>!Number.isFinite(x)||x<0||x>10)){
+  alert('Preencha os times e médias corretamente (0 a 10).');
+  return;
+ }
+
+ const lh=(v[0]+v[3])/2;
+ const la=(v[2]+v[1])/2;
+ let pc=0,pe=0,pf=0,mais15=0,mais25=0,ambas=0;
+
+ for(let i=0;i<=10;i++){
+  for(let j=0;j<=10;j++){
+   const p=prob(i,lh)*prob(j,la);
+   if(i>j)pc+=p;
+   else if(i===j)pe+=p;
+   else pf+=p;
+   if(i+j>=2)mais15+=p;
+   if(i+j>=3)mais25+=p;
+   if(i>=1&&j>=1)ambas+=p;
+  }
+ }
+
+ function pct(x){return (x*100).toFixed(1)+'%';}
+
+ document.getElementById('confronto').innerHTML=
+ '<h3>'+casa+' x '+fora+'</h3>';
+ document.getElementById('vc').textContent=pct(pc);
+ document.getElementById('emp').textContent=pct(pe);
+ document.getElementById('vf').textContent=pct(pf);
+ document.getElementById('g15').textContent=pct(mais15);
+ document.getElementById('g25').textContent=pct(mais25);
+ document.getElementById('ambas').textContent=pct(ambas);
+ document.getElementById('total').textContent=(lh+la).toFixed(2);
+ document.getElementById('conclusao').textContent=
+ 'Estimativa matemática baseada nas médias fornecidas. Não considera escalações, lesões, forma recente ou outros fatores externos.';
+ document.getElementById('resultado').style.display='block';
+ document.getElementById('resultado').scrollIntoView({behavior:'smooth'});
+}
+
+function prob(k,l){
+ let p=Math.exp(-l);
+ for(let i=1;i<=k;i++)p*=l/i;
+ return p;
+}
+</script>
+</body>
+</html>
